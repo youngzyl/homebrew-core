@@ -1,42 +1,54 @@
-class Opencode < Formula
-  desc "AI coding agent, built for the terminal"
-  homepage "https://opencode.ai"
-  url "https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.4.10.tgz"
-  sha256 "0e1cb037f8eb9176e6ebed94bd725a5516176c393eaa3840ed52bc8bfea59a64"
-  license "MIT"
-
-  livecheck do
-    throttle 10, days: 1
-  end
-
-  bottle do
-    sha256                               arm64_tahoe:   "471c71bd722e3de4623beb1bac8c40fb4a179890eeea71a75f43ef88ac2cce49"
-    sha256                               arm64_sequoia: "471c71bd722e3de4623beb1bac8c40fb4a179890eeea71a75f43ef88ac2cce49"
-    sha256                               arm64_sonoma:  "471c71bd722e3de4623beb1bac8c40fb4a179890eeea71a75f43ef88ac2cce49"
-    sha256 cellar: :any_skip_relocation, sonoma:        "8f6838b98a43e71b99bfdfa648f7062344800974eae922c298feb820d60c12d6"
-    sha256 cellar: :any_skip_relocation, arm64_linux:   "5e21e371df1a349ec1db1afd0b17389f2d81d41bb0698e5cde8d2c7909a86ed9"
-    sha256 cellar: :any_skip_relocation, x86_64_linux:  "8820779759572cd45a8073e703bfaa24e312eaafebc5ffcc9bf373164193bc84"
-  end
-
-  depends_on "node"
-  depends_on "ripgrep"
-
-  def install
-    system "npm", "install", *std_npm_args
-    bin.install_symlink libexec.glob("bin/*")
-
-    # Remove binaries for other architectures, `-musl`, `-baseline`, and `-baseline-musl`
-    arch = Hardware::CPU.arm? ? "arm64" : "x64"
-    os = OS.linux? ? "linux" : "darwin"
-    (libexec/"lib/node_modules/opencode-ai/node_modules").children.each do |d|
-      next unless d.directory?
-
-      rm_r d if d.basename.to_s != "opencode-#{os}-#{arch}"
-    end
-  end
-
-  test do
-    assert_match version.to_s, shell_output("#{bin}/opencode --version")
-    assert_match "opencode", shell_output("#{bin}/opencode models")
-  end
-end
+     1|class Opencode < Formula
+     2|  desc "AI coding agent, built for the terminal"
+     3|  homepage "https://opencode.ai"
+     4|  url "https://registry.npmjs.org/opencode-ai/-/opencode-ai-1.14.29.tgz"
+     5|  sha256 "94dfea34b2fd83856ff0d7d3030bcbd8a4475deb3bc93263b398b973f96a1939"
+     6|  license "MIT"
+     7|
+     8|  livecheck do
+     9|    throttle 10, days: 1
+    10|  end
+    11|
+    12|  depends_on "node"
+    13|  depends_on "ripgrep"
+    14|
+    15|  resource "binary" do
+    16|    on_macos do
+    17|      on_arm do
+    18|        url "https://registry.npmjs.org/opencode-darwin-arm64/-/opencode-darwin-arm64-1.14.29.tgz"
+    19|        sha256 "7373549a269aba6ab9aed0f1d841932fb0832c4c2ea37379561137d8874aa668"
+    20|      end
+    21|      on_intel do
+    22|        url "https://registry.npmjs.org/opencode-darwin-x64/-/opencode-darwin-x64-1.14.29.tgz"
+    23|        sha256 "673e93a963648b3925c10d9588a5698322453db66d06c7ab931e39303b146903"
+    24|      end
+    25|    end
+    26|    on_linux do
+    27|      on_arm do
+    28|        url "https://registry.npmjs.org/opencode-linux-arm64/-/opencode-linux-arm64-1.14.29.tgz"
+    29|        sha256 "38d0be95d181634bb2d1b8b58a23e3dec979acfaf40c285cbb2c8cec189567b6"
+    30|      end
+    31|      on_intel do
+    32|        url "https://registry.npmjs.org/opencode-linux-x64/-/opencode-linux-x64-1.14.29.tgz"
+    33|        sha256 "621f64a4f6f9d96e756eb228d5cc5260b42b3781ed1580979a172312b5ebbc71"
+    34|      end
+    35|    end
+    36|  end
+    37|
+    38|  def install
+    39|    system "npm", "install", *std_npm_args
+    40|    bin.install_symlink libexec.glob("bin/*")
+    41|
+    42|    resource("binary").stage do
+    43|      target = libexec/"lib/node_modules/opencode-ai/bin/.opencode"
+    44|      FileUtils.cp "package/bin/opencode", target
+    45|      target.chmod 0755
+    46|    end
+    47|  end
+    48|
+    49|  test do
+    50|    assert_match version.to_s, shell_output("#{bin}/opencode --version")
+    51|    assert_match "opencode", shell_output("#{bin}/opencode models")
+    52|  end
+    53|end
+    54|
